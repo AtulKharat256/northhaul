@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NorthHaul | Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+        }
+
+        .main-content {
+            padding: 2rem 3rem;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .status-CREATED { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+        .status-ASSIGNED { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        .status-IN_TRANSIT { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+        .status-DELIVERED { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+        .status-EXCEPTION { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">NorthHaul</div>
+            <a class="nav-item active" id="navDashboard">Dashboard</a>
+            <a class="nav-item" id="navNewShipment">Create Shipment</a>
+            <a class="nav-item" id="navAddTruck" style="display:none;">Add Truck</a>
+            <a class="nav-item" id="navAddDriver" style="display:none;">Add Driver</a>
+            <a class="nav-item" id="navReports" style="display:none;">Reports</a>
+            <a class="nav-item" id="navManageStaff" style="display:none;">Manage Staff</a>
+            <div style="flex-grow: 1;"></div>
+            <a class="nav-item text-center" id="navLogout" style="color: var(--danger); border: 1px solid var(--danger);">Logout</a>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div>
+                    <h2 id="pageTitle" style="font-size: 1.8rem; font-weight: 600;">System Overview</h2>
+                    <p style="color: var(--text-muted);" id="dateDisplay"></p>
+                </div>
+                <div class="user-info">
+                    <span id="userNameDisplay">Welcome</span>
+                    <span class="status-badge status-CREATED" id="userRoleDisplay">ROLE</span>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="glass-panel stat-card">
+                    <div class="stat-label">Total Active</div>
+                    <div class="stat-value" id="statActive">0</div>
+                </div>
+                <div class="glass-panel stat-card">
+                    <div class="stat-label">In Transit</div>
+                    <div class="stat-value" style="color: var(--warning)" id="statTransit">0</div>
+                </div>
+                <div class="glass-panel stat-card">
+                    <div class="stat-label">Delivered (Today)</div>
+                    <div class="stat-value" style="color: var(--secondary)" id="statDelivered">0</div>
+                </div>
+                <div class="glass-panel stat-card">
+                    <div class="stat-label">Exceptions</div>
+                    <div class="stat-value" style="color: var(--danger)" id="statExceptions">0</div>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3>Recent Shipments</h3>
+                    <button class="btn" id="btnRefresh">Refresh</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="shipmentsTable">
+                        <thead>
+                            <tr>
+                                <th>Ref #</th>
+                                <th>Client / Goods</th>
+                                <th>Pickup → Delivery</th>
+                                <th>Status</th>
+                                <th>Driver / Truck</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shipmentsBody">
+                            <tr><td colspan="6" class="text-center">Loading shipments...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Shipment Modal -->
+    <div class="modal-overlay" id="createModal">
+        <div class="glass-panel modal">
+            <div class="modal-header">
+                <h3>Create New Shipment</h3>
+                <button class="close-btn" id="closeCreateModal">&times;</button>
+            </div>
+            <form id="createForm">
+                <div class="input-group">
+                    <label>Pickup Location</label>
+                    <input type="text" id="pickup" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Delivery Location</label>
+                    <input type="text" id="delivery" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Goods Type</label>
+                    <input type="text" id="goods" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Priority</label>
+                    <select id="priority" class="input-control">
+                        <option value="NORMAL">Normal</option>
+                        <option value="LOW">Low</option>
+                        <option value="HIGH">High</option>
+                        <option value="URGENT">Urgent</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn w-full">Create Shipment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manage Shipment Modal -->
+    <div class="modal-overlay" id="manageModal">
+        <div class="glass-panel modal">
+            <div class="modal-header">
+                <h3>Manage Shipment: <span id="manageShipmentRef"></span></h3>
+                <button class="close-btn" id="closeManageModal">&times;</button>
+            </div>
+            
+            <div style="display:flex; gap:10px; margin-bottom:1rem;" id="manageActionButtons">
+                <button class="btn btn-outline" id="btnEditDetails" style="flex:1">Edit Details</button>
+                <button class="btn btn-outline" id="btnViewHistory" style="flex:1">View History</button>
+                <button class="btn btn-outline" id="btnViewPods" style="flex:1">View PODs</button>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                <p style="margin-bottom: 0.5rem;"><strong style="color: var(--text-muted)">Status:</strong> <span id="manageStatus" class="status-badge"></span></p>
+                <p style="margin-bottom: 0.5rem;"><strong style="color: var(--text-muted)">Route:</strong> <span id="manageRoute"></span></p>
+                <p><strong style="color: var(--text-muted)">Goods:</strong> <span id="manageGoods"></span></p>
+            </div>
+
+            <form id="manageForm">
+                <input type="hidden" id="manageShipmentId">
+                <div class="input-group">
+                    <label>Assign Driver</label>
+                    <select id="assignDriver" class="input-control" required>
+                        <option value="">Select a driver...</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Assign Truck</label>
+                    <select id="assignTruck" class="input-control" required>
+                        <option value="">Select a truck...</option>
+                    </select>
+                </div>
+                <div class="input-group" id="reassignReasonGroup" style="display: none;">
+                    <label>Reassignment Reason</label>
+                    <input type="text" id="reassignReason" class="input-control" placeholder="Why are you reassigning?">
+                </div>
+                <button type="submit" class="btn w-full" id="btnManageSubmit">Dispatch</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Truck Modal -->
+    <div class="modal-overlay" id="addTruckModal">
+        <div class="glass-panel modal">
+            <div class="modal-header">
+                <h3>Add New Truck</h3>
+                <button class="close-btn" id="closeAddTruckModal">&times;</button>
+            </div>
+            <form id="addTruckForm">
+                <div class="input-group">
+                    <label>Registration Number</label>
+                    <input type="text" id="truckReg" class="input-control" required placeholder="e.g. MH-12-AB-1234">
+                </div>
+                <div class="input-group">
+                    <label>Type</label>
+                    <select id="truckType" class="input-control" required>
+                        <option value="Flatbed">Flatbed</option>
+                        <option value="Container">Container</option>
+                        <option value="Refrigerated">Refrigerated</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Capacity (Tons)</label>
+                    <input type="number" id="truckCapacity" class="input-control" step="0.5" required>
+                </div>
+                <div class="input-group">
+                    <label>
+                        <input type="checkbox" id="truckRefrig"> Has Refrigeration
+                    </label>
+                </div>
+                <button type="submit" class="btn w-full">Add Truck</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Driver Modal -->
+    <div class="modal-overlay" id="addDriverModal">
+        <div class="glass-panel modal">
+            <div class="modal-header">
+                <h3>Add New Driver</h3>
+                <button class="close-btn" id="closeAddDriverModal">&times;</button>
+            </div>
+            <form id="addDriverForm">
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="driverName" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Phone Number</label>
+                    <input type="text" id="driverPhone" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Experience Level</label>
+                    <select id="driverExp" class="input-control" required>
+                        <option value="Junior">Junior</option>
+                        <option value="Mid">Mid</option>
+                        <option value="Senior">Senior</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Login Email</label>
+                    <input type="email" id="driverEmail" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Login Password</label>
+                    <input type="password" id="driverPassword" class="input-control" required>
+                </div>
+                <button type="submit" class="btn w-full">Add Driver</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Shipment Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="glass-panel modal">
+            <div class="modal-header">
+                <h3>Edit Shipment Details</h3>
+                <button class="close-btn" id="closeEditModal">&times;</button>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editShipmentId">
+                <div class="input-group">
+                    <label>Pickup Location</label>
+                    <input type="text" id="editPickup" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Delivery Location(s)</label>
+                    <input type="text" id="editDelivery" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Goods Type</label>
+                    <input type="text" id="editGoods" class="input-control" required>
+                </div>
+                <div class="input-group">
+                    <label>Priority</label>
+                    <select id="editPriority" class="input-control" required>
+                        <option value="NORMAL">Normal</option>
+                        <option value="LOW">Low</option>
+                        <option value="HIGH">High</option>
+                        <option value="URGENT">Urgent</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Status</label>
+                    <select id="editStatus" class="input-control" required>
+                        <option value="CREATED">Created</option>
+                        <option value="ASSIGNED">Assigned</option>
+                        <option value="IN_TRANSIT">In Transit</option>
+                        <option value="DELIVERED">Delivered</option>
+                        <option value="EXCEPTION">Exception</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Special Instructions</label>
+                    <textarea id="editInstructions" class="input-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn w-full">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Audit History Modal -->
+    <div class="modal-overlay" id="auditModal">
+        <div class="glass-panel modal" style="width:600px;">
+            <div class="modal-header">
+                <h3>Shipment History</h3>
+                <button class="close-btn" id="closeAuditModal">&times;</button>
+            </div>
+            <div id="auditTimeline" style="max-height: 400px; overflow-y: auto; padding-right:1rem;">
+                <!-- Timeline items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- POD Viewer Modal -->
+    <div class="modal-overlay" id="podModal">
+        <div class="glass-panel modal" style="width:700px;">
+            <div class="modal-header">
+                <h3>Proof of Delivery Documents</h3>
+                <button class="close-btn" id="closePodModal">&times;</button>
+            </div>
+            <div id="podContainer" style="max-height: 500px; overflow-y: auto; padding-right:1rem;">
+                <!-- POD items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Management Modal -->
+    <div class="modal-overlay" id="staffModal">
+        <div class="glass-panel modal" style="width:800px;">
+            <div class="modal-header">
+                <h3>Manage Staff</h3>
+                <button class="close-btn" id="closeStaffModal">&times;</button>
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <h4>Add New Staff</h4>
+                <form id="addStaffForm" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px;">
+                    <div class="input-group" style="flex:1; min-width:150px; margin-bottom:0;">
+                        <label>Name</label>
+                        <input type="text" id="staffName" class="input-control" required>
+                    </div>
+                    <div class="input-group" style="flex:1; min-width:150px; margin-bottom:0;">
+                        <label>Email</label>
+                        <input type="email" id="staffEmail" class="input-control" required>
+                    </div>
+                    <div class="input-group" style="flex:1; min-width:150px; margin-bottom:0;">
+                        <label>Password</label>
+                        <input type="password" id="staffPassword" class="input-control" required>
+                    </div>
+                    <div class="input-group" style="flex:1; min-width:100px; margin-bottom:0;">
+                        <label>Role</label>
+                        <select id="staffRole" class="input-control" required>
+                            <option value="OPERATIONS">Operations</option>
+                            <option value="DISPATCHER">Dispatcher</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn" style="height: 42px;">Add User</button>
+                </form>
+            </div>
+            <div style="overflow-x: auto; max-height: 300px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody">
+                        <tr><td colspan="5" class="text-center">Loading staff...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Modal -->
+    <div class="modal-overlay" id="reportsModal">
+        <div class="glass-panel modal" style="width:600px;">
+            <div class="modal-header">
+                <h3>System Reports & Analytics</h3>
+                <button class="close-btn" id="closeReportsModal">&times;</button>
+            </div>
+            <div id="reportsContent" style="padding-right:1rem;">
+                <p class="text-center">Loading reports...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>
