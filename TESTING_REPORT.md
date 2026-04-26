@@ -2,7 +2,7 @@
 
 | Field | Detail |
 |-------|--------|
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Date** | 26-Apr-2026 |
 | **Author** | Atul |
 | **Project** | NorthHaul Freight Logistics Management System |
@@ -24,6 +24,7 @@ This report documents the testing activities performed on the NorthHaul Freight 
 | **JDK Version** | Java 25 (Oracle HotSpot JVM) |
 | **Backend** | Spring Boot 3.4.1 |
 | **Database** | MySQL 8 |
+| **Containerization** | Docker Desktop (docker-compose) |
 | **Unit Test Framework** | JUnit 5 + Mockito 5 (`spring-boot-starter-test`) |
 | **Test Runner** | Maven Surefire Plugin 3.5.2 |
 | **Manual Testing Browser** | Google Chrome / Microsoft Edge |
@@ -47,6 +48,11 @@ This report documents the testing activities performed on the NorthHaul Freight 
 | `ShipmentServiceTest.java` | `src/test/java/com/northhaul/service/` | 8 |
 | `DispatchServiceTest.java` | `src/test/java/com/northhaul/service/` | 7 |
 | `FleetServiceTest.java` | `src/test/java/com/northhaul/service/` | 5 |
+| `AdminServiceTest.java` | `src/test/java/com/northhaul/service/` | 4 |
+| `AuditServiceTest.java` | `src/test/java/com/northhaul/service/` | 4 |
+| `PodServiceTest.java` | `src/test/java/com/northhaul/service/` | 3 |
+| `TrackingServiceTest.java` | `src/test/java/com/northhaul/service/` | 5 |
+| `ReportServiceTest.java` | `src/test/java/com/northhaul/service/` | 5 |
 
 ### 3.3 Unit Test Cases
 
@@ -67,36 +73,84 @@ This report documents the testing activities performed on the NorthHaul Freight 
 
 | Test ID | Test Method | Description | Result |
 |---------|-------------|-------------|--------|
-| TC-U09 | `getAvailableDrivers_returnsOnlyAvailableDrivers` | Only `AVAILABLE` status drivers are returned | ✅ PASS |
-| TC-U10 | `getAvailableTrucks_returnsOnlyAvailableTrucks` | Only `AVAILABLE` status trucks are returned | ✅ PASS |
-| TC-U11 | `assignDriverAndTruck_success_updatesStatuses` | Assignment sets driver → `ON_TRIP`, truck → `IN_USE`, shipment → `ASSIGNED` | ✅ PASS |
-| TC-U12 | `assignDriverAndTruck_shipmentNotFound_throwsException` | Invalid shipment ID throws `RuntimeException("Shipment not found")` | ✅ PASS |
-| TC-U13 | `assignDriverAndTruck_driverNotFound_throwsException` | Invalid driver ID throws `RuntimeException("Driver not found")` | ✅ PASS |
-| TC-U14 | `assignDriverAndTruck_truckNotFound_throwsException` | Invalid truck ID throws `RuntimeException("Truck not found")` | ✅ PASS |
-| TC-U15 | `assignDriverAndTruck_reassignment_freesOldDriverAndTruck` | Re-assigning to a new driver/truck frees old driver → `AVAILABLE`, old truck → `AVAILABLE` | ✅ PASS |
+| TC-D01 | `getAvailableDrivers_returnsOnlyAvailableDrivers` | Only `AVAILABLE` status drivers are returned | ✅ PASS |
+| TC-D02 | `getAvailableTrucks_returnsOnlyAvailableTrucks` | Only `AVAILABLE` status trucks are returned | ✅ PASS |
+| TC-D03 | `assignDriverAndTruck_success_updatesStatuses` | Assignment sets driver → `ON_TRIP`, truck → `IN_USE`, shipment → `ASSIGNED` | ✅ PASS |
+| TC-D04 | `assignDriverAndTruck_shipmentNotFound_throwsException` | Invalid shipment ID throws `RuntimeException("Shipment not found")` | ✅ PASS |
+| TC-D05 | `assignDriverAndTruck_driverNotFound_throwsException` | Invalid driver ID throws `RuntimeException("Driver not found")` | ✅ PASS |
+| TC-D06 | `assignDriverAndTruck_truckNotFound_throwsException` | Invalid truck ID throws `RuntimeException("Truck not found")` | ✅ PASS |
+| TC-D07 | `assignDriverAndTruck_reassignment_freesOldDriverAndTruck` | Re-assigning to a new driver/truck frees old driver and truck to `AVAILABLE` | ✅ PASS |
 
 #### FleetService Tests
 
 | Test ID | Test Method | Description | Result |
 |---------|-------------|-------------|--------|
-| TC-U16 | `addTruck_success_savesWithAvailableStatus` | New truck is saved with `AVAILABLE` status by default | ✅ PASS |
-| TC-U17 | `addTruck_correctFields_arePersistedProperly` | Truck type and capacity are persisted correctly | ✅ PASS |
-| TC-U18 | `addDriver_success_createsUserAndDriver` | Adding a driver creates both a `User` account and a `Driver` profile | ✅ PASS |
-| TC-U19 | `addDriver_duplicateEmail_throwsException` | Duplicate email throws `IllegalArgumentException("Email is already registered")` | ✅ PASS |
-| TC-U20 | `addDriver_passwordIsEncoded_beforeSave` | Driver's password is hashed using BCrypt before being saved to the database | ✅ PASS |
+| TC-F01 | `addTruck_success_savesWithAvailableStatus` | New truck is saved with `AVAILABLE` status by default | ✅ PASS |
+| TC-F02 | `addTruck_correctFields_arePersistedProperly` | Truck type and capacity are persisted correctly | ✅ PASS |
+| TC-F03 | `addDriver_success_createsUserAndDriver` | Adding a driver creates both a `User` account and a `Driver` profile | ✅ PASS |
+| TC-F04 | `addDriver_duplicateEmail_throwsException` | Duplicate email throws `IllegalArgumentException("Email is already registered")` | ✅ PASS |
+| TC-F05 | `addDriver_passwordIsEncoded_beforeSave` | Driver's password is hashed using BCrypt before being saved to the database | ✅ PASS |
+
+#### AdminService Tests
+
+| Test ID | Test Method | Description | Result |
+|---------|-------------|-------------|--------|
+| TC-A01 | `getAllStaff_returnsOnlyStaffRoles` | Only `OPERATIONS`, `DISPATCHER` and `MANAGER` roles are returned (not DRIVER) | ✅ PASS |
+| TC-A02 | `createStaff_success` | New staff user is created with hashed password and `active=true` | ✅ PASS |
+| TC-A03 | `createStaff_emailExists_throwsException` | Duplicate email throws `IllegalArgumentException("Email is already registered")` | ✅ PASS |
+| TC-A04 | `deactivateStaff_success` | Deactivating a user sets their `active` flag to `false` (soft delete) | ✅ PASS |
+
+#### AuditService Tests
+
+| Test ID | Test Method | Description | Result |
+|---------|-------------|-------------|--------|
+| TC-AU01 | `logChange_savesWhenValuesDiffer` | Audit entry is saved when old value differs from new value | ✅ PASS |
+| TC-AU02 | `logChange_doesNotSaveWhenValuesAreSame` | No entry saved when old and new values are identical | ✅ PASS |
+| TC-AU03 | `logChange_doesNotSaveWhenBothValuesAreNull` | No entry saved when both old and new values are null | ✅ PASS |
+| TC-AU04 | `getShipmentAuditHistory_returnsList` | Returns ordered audit history for a given shipment ID | ✅ PASS |
+
+#### PodService Tests
+
+| Test ID | Test Method | Description | Result |
+|---------|-------------|-------------|--------|
+| TC-P01 | `uploadPod_success` | File is saved to disk and metadata persisted with correct filename pattern | ✅ PASS |
+| TC-P02 | `uploadPod_shipmentNotFound_throwsException` | Invalid shipment ID throws `RuntimeException("Shipment not found")` | ✅ PASS |
+| TC-P03 | `getShipmentPods_returnsList` | Returns all POD records linked to a given shipment | ✅ PASS |
+
+#### TrackingService Tests
+
+| Test ID | Test Method | Description | Result |
+|---------|-------------|-------------|--------|
+| TC-T01 | `updateStatus_changesStatusAndSavesEvent` | Status is updated and a `StatusEvent` entry is appended to the timeline | ✅ PASS |
+| TC-T02 | `updateStatus_delivered_freesDriverAndTruck` | On `DELIVERED`, assigned driver and truck are freed to `AVAILABLE` | ✅ PASS |
+| TC-T03 | `updateStatus_shipmentNotFound_throwsException` | Invalid shipment ID throws `RuntimeException("Shipment not found")` | ✅ PASS |
+| TC-T04 | `updateStatus_alreadyDelivered_throwsException` | Updating status of a `DELIVERED` shipment throws a state machine exception | ✅ PASS |
+| TC-T05 | `getShipmentTimeline_returnsOrderedEvents` | Timeline events are returned in chronological (ascending) order | ✅ PASS |
+
+#### ReportService Tests
+
+| Test ID | Test Method | Description | Result |
+|---------|-------------|-------------|--------|
+| TC-R01 | `getSummaryReport_returnsCorrectTotals` | Total shipments, delivered, and exceptions counts are correct | ✅ PASS |
+| TC-R02 | `getSummaryReport_countsActiveDrivers` | Only `AVAILABLE` and `ON_TRIP` drivers are counted as active | ✅ PASS |
+| TC-R03 | `getSummaryReport_countsAvailableTrucks` | Only `AVAILABLE` trucks are counted | ✅ PASS |
+| TC-R04 | `getSummaryReport_groupsByStatus` | Shipments are grouped correctly by their status in the map | ✅ PASS |
+| TC-R05 | `getSummaryReport_emptyDatabase_returnsZeroes` | Empty database returns a valid report with all-zero metrics | ✅ PASS |
 
 ### 3.4 Unit Test Execution Summary
 
 ```
-[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 41, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
-[INFO] Total time: 2.739 s
+[INFO] Total time: 5.559 s
+[INFO] Finished at: 2026-04-26T20:50:22+05:30
 ```
 
 | Metric | Count |
 |--------|-------|
-| **Total Tests** | 20 |
-| **Passed** | 20 ✅ |
+| **Total Test Classes** | 8 |
+| **Total Tests** | 41 |
+| **Passed** | 41 ✅ |
 | **Failed** | 0 |
 | **Skipped** | 0 |
 
@@ -132,15 +186,24 @@ This report documents the testing activities performed on the NorthHaul Freight 
 | TC-M11 | Upload Proof of Delivery (POD) | Image file saved to `./uploads/pod/` and linked to shipment | As expected | ✅ PASS |
 | TC-M12 | Complete Delivery | Shipment → `DELIVERED`, Driver status auto-resets to `AVAILABLE` | As expected | ✅ PASS |
 
+### 4.5 Manager Exclusive Features
+| Test ID | Description | Expected Result | Actual Result | Status |
+|---------|-------------|-----------------|---------------|--------|
+| TC-M13 | Manager views "Manage Staff" in sidebar | Sidebar shows "Manage Staff" only for `MANAGER` role | As expected | ✅ PASS |
+| TC-M14 | Manager creates a new Operations staff | New user created with hashed password and `active=true` | As expected | ✅ PASS |
+| TC-M15 | Manager deactivates a staff member | User's `active` flag set to `false`, account login blocked | As expected | ✅ PASS |
+| TC-M16 | Manager views Reports dashboard | Reports modal shows live shipment stats and fleet availability | As expected | ✅ PASS |
+| TC-M17 | Operations user cannot access `/api/admin/**` | Returns `403 Forbidden` for non-Manager roles | As expected | ✅ PASS |
+
 ---
 
 ## 5. Overall Summary
 
 | Testing Type | Total | Passed | Failed |
 |--------------|-------|--------|--------|
-| **Unit Tests (Automated)** | 20 | 20 ✅ | 0 |
-| **Manual Functional Tests** | 12 | 12 ✅ | 0 |
-| **Grand Total** | 32 | 32 ✅ | 0 |
+| **Unit Tests (Automated)** | 41 | 41 ✅ | 0 |
+| **Manual Functional Tests** | 17 | 17 ✅ | 0 |
+| **Grand Total** | **58** | **58 ✅** | **0** |
 
 ---
 
@@ -154,4 +217,4 @@ This report documents the testing activities performed on the NorthHaul Freight 
 
 ## 7. Conclusion
 
-The NorthHaul system passes all **20 automated unit tests** and all **12 manual functional tests**, for a total of **32/32 tests passing**. The core business logic for shipment management, driver dispatch, fleet management, and proof-of-delivery is validated and functioning correctly. The system is stable for demonstration and initial Phase 1 rollout.
+The NorthHaul system passes all **41 automated unit tests** across **8 service test classes** and all **17 manual functional tests**, for a grand total of **58/58 tests passing**. The core business logic for shipment management, driver dispatch, fleet management, proof-of-delivery, staff administration, audit trail, tracking, and system reporting is validated and functioning correctly. The system is stable for demonstration and initial Phase 1 rollout.
